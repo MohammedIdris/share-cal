@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Investment &amp; Profit Split Calculator</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #18312d;
+        background: #f5f6f1;
+      }
+
+      * { box-sizing: border-box; }
+
+      body { margin: 0; min-height: 100vh; }
+
+      main { max-width: 1040px; margin: 0 auto; padding: 64px 24px 80px; }
+
+      header { max-width: 650px; margin-bottom: 36px; }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        color: #216c55;
+        font-size: .75rem;
+        font-weight: 800;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+      }
+
+      h1 { margin: 0 0 14px; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.05em; line-height: 1.1; }
+      h2 { margin: 0 0 20px; font-size: 1.3rem; letter-spacing: -.025em; }
+      p { line-height: 1.6; }
+      .intro, .hint { color: #526560; }
+      .intro { margin: 0; }
+
+      .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+      .panel { background: #fff; border: 1px solid #e0e9e1; border-radius: 22px; padding: 30px; box-shadow: 0 10px 35px #173a2110; }
+      .section-label { margin: 26px 0 14px; color: #526560; font-size: .78rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+      .section-label:first-of-type { margin-top: 0; }
+      .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .partner-fields { display: grid; gap: 14px; margin-top: 18px; }
+      .partner-input { padding: 18px; border: 1px solid #e0e9e1; border-radius: 13px; }
+      .partner-input h3 { margin: 0 0 14px; font-size: 1rem; }
+      label { display: block; margin-bottom: 7px; font-size: .87rem; font-weight: 650; }
+
+      input {
+        width: 100%; height: 47px; padding: 0 13px;
+        border: 1px solid #cddbd1; border-radius: 10px;
+        background: #fff; color: #18312d; font: inherit; font-variant-numeric: tabular-nums;
+      }
+      input:focus-visible { outline: 3px solid #9bddbc; outline-offset: 2px; }
+      input[aria-invalid="true"] { border-color: #b5433c; }
+      input[readonly] { background: #f0f5f0; }
+      .hint { margin: 14px 0 0; font-size: .82rem; }
+      .error { margin: 20px 0 0; padding: 12px 14px; border-radius: 10px; background: #fff1ef; color: #95372f; font-size: .9rem; }
+      [hidden] { display: none !important; }
+
+      button {
+        width: 100%; margin-top: 24px; padding: 13px 18px;
+        border: 0; border-radius: 10px; background: #176548; color: #fff;
+        font: inherit; font-weight: 700; cursor: pointer;
+      }
+      button:hover { background: #104e38; }
+      button:focus-visible { outline: 3px solid #9bddbc; outline-offset: 2px; }
+
+      .summary { padding: 22px; border-radius: 15px; background: #eaf5ed; }
+      .summary[data-outcome="loss"] { background: #fff1e8; }
+      .summary[data-outcome="even"] { background: #eff3f2; }
+      .summary-label { margin: 0 0 4px; color: #526560; font-size: .85rem; font-weight: 650; }
+      .summary-value { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+      .summary-note { margin: 7px 0 0; font-size: .84rem; color: #526560; }
+
+      .person { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 24px 0 8px; }
+      .person:not(:first-child) { border-top: 1px solid #e0e9e1; margin-top: 18px; }
+      .person h3 { margin: 0; font-size: 1.05rem; }
+      .payout { font-size: 1.6rem; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+      .details { display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; margin: 4px 0 0; font-size: .88rem; }
+      .details dt { color: #526560; }
+      .details dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+      .footnote { margin: 24px 0 0; padding-top: 17px; border-top: 1px solid #e0e9e1; color: #526560; font-size: .82rem; }
+
+      @media (max-width: 730px) {
+        main { padding: 36px 16px 60px; }
+        .layout { grid-template-columns: 1fr; }
+        .panel { padding: 22px; }
+      }
+      @media (max-width: 400px) { .field-grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Partner calculator</p>
+        <h1>Split the sale, fairly.</h1>
+        <p class="intro">Account for each partner's investment first, then divide profit or loss using both the amount invested and the agreed percentages. All amounts should use the same currency.</p>
+      </header>
+
+      <div class="layout">
+        <form class="panel" id="calculator" novalidate>
+          <h2>Enter the numbers</h2>
+          <p class="section-label">Purchase &amp; sale</p>
+          <div class="field-grid">
+            <div><label for="cost">Cost price</label><input id="cost" type="number" min="0.01" max="999999999.99" step="0.01" value="26000000" required></div>
+            <div><label for="selling">Selling price</label><input id="selling" type="number" min="0" max="999999999.99" step="0.01" value="28000000" required></div>
+          </div>
+
+          <p class="section-label">Partners</p>
+          <label for="partner-count">Number of partners (2–5)</label>
+          <input id="partner-count" type="number" min="2" max="5" step="1" value="2" required>
+          <div id="partner-fields" class="partner-fields">
+            <div class="partner-input" id="partner-a">
+              <h3>Partner A</h3>
+              <div class="field-grid">
+                <div><label id="label-invested-a" for="invested-a">Invested by A</label><input id="invested-a" type="number" min="0" max="999999999.99" step="0.01" value="8400000" required></div>
+                <div><label id="label-share-a" for="share-a">A's profit / loss share (%)</label><input id="share-a" type="number" min="0" max="100" step="0.01" value="25" required></div>
+              </div>
+            </div>
+            <div class="partner-input" id="partner-b">
+              <h3>Partner B</h3>
+              <div class="field-grid">
+                <div><label id="label-invested-b" for="invested-b">Invested by B (auto)</label><input id="invested-b" type="number" min="0" max="999999999.99" step="0.01" value="17600000" readonly></div>
+                <div><label id="label-share-b" for="share-b">B's profit / loss share (%) (auto)</label><input id="share-b" type="number" min="0" max="100" step="0.01" value="75" readonly></div>
+              </div>
+            </div>
+          </div>
+          <p class="hint">The final partner's investment and agreed percentage fill automatically from the remaining cost and 100%. Edit the earlier partners to make room for another partner.</p>
+          <p id="error" class="error" role="alert" hidden></p>
+          <button type="submit">Calculate split</button>
+        </form>
+
+        <section class="panel" aria-labelledby="results-title">
+          <h2 id="results-title">The split</h2>
+          <div id="results" hidden>
+            <div class="summary" id="summary">
+              <p class="summary-label" id="outcome-label">Total profit</p>
+              <p class="summary-value" id="outcome-value"></p>
+              <p class="summary-note" id="outcome-note"></p>
+            </div>
+
+            <div id="partner-results"></div>
+            <p class="footnote">Effective share = (amount invested × agreed percentage) ÷ the sum of all partners' weighted investments. Payout = investment + effective share of profit or loss. A negative payout means that partner owes the difference. Amounts are rounded to the nearest cent; all net payouts add up to the selling price.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const form = document.getElementById('calculator');
+      const costInput = document.getElementById('cost');
+      const sellingInput = document.getElementById('selling');
+      const countInput = document.getElementById('partner-count');
+      const partnerFields = document.getElementById('partner-fields');
+      const partnerResults = document.getElementById('partner-results');
+      const partners = ['a', 'b'].map(letter => ({
+        name: letter.toUpperCase(),
+        row: document.getElementById(`partner-${letter}`),
+        investment: document.getElementById(`invested-${letter}`),
+        share: document.getElementById(`share-${letter}`),
+        investmentLabel: document.getElementById(`label-invested-${letter}`),
+        shareLabel: document.getElementById(`label-share-${letter}`)
+      }));
+      const error = document.getElementById('error');
+      const results = document.getElementById('results');
+      const numberFormat = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const percentFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+      const text = (id, value) => { document.getElementById(id).textContent = value; };
+      const money = cents => numberFormat.format(Number(cents) / 100);
+      const signedMoney = cents => (cents > 0n ? '+' : '') + money(cents);
+      const percent = hundredths => percentFormat.format(Number(hundredths) / 100) + '%';
+      const hundredths = input => BigInt(Math.round(Number(input.value) * 100));
+      const isValid = input => input.validity.valid && input.value !== '' && Number.isFinite(Number(input.value));
+
+      function createPartner(index) {
+        const name = String.fromCharCode(65 + index);
+        const row = document.createElement('div');
+        row.className = 'partner-input';
+        row.id = `partner-${name.toLowerCase()}`;
+        const heading = document.createElement('h3');
+        heading.textContent = `Partner ${name}`;
+        const grid = document.createElement('div');
+        grid.className = 'field-grid';
+
+        function createField(id, labelText, max) {
+          const wrapper = document.createElement('div');
+          const label = document.createElement('label');
+          label.id = `label-${id}`;
+          label.htmlFor = id;
+          label.textContent = labelText;
+          const input = document.createElement('input');
+          input.id = id;
+          input.type = 'number';
+          input.min = '0';
+          input.max = max;
+          input.step = '0.01';
+          input.value = '0';
+          wrapper.append(label, input);
+          return { wrapper, label, input };
+        }
+
+        const investment = createField(`invested-${name.toLowerCase()}`, `Invested by ${name}`, '999999999.99');
+        const share = createField(`share-${name.toLowerCase()}`, `${name}'s profit / loss share (%)`, '100');
+        grid.append(investment.wrapper, share.wrapper);
+        row.append(heading, grid);
+        partnerFields.append(row);
+        return { name, row, investment: investment.input, share: share.input, investmentLabel: investment.label, shareLabel: share.label };
+      }
+
+      function resizePartners(count) {
+        while (partners.length < count) partners.push(createPartner(partners.length));
+        while (partners.length > count) partners.pop().row.remove();
+        partners.forEach((partner, index) => {
+          const auto = index === count - 1;
+          partner.investment.readOnly = auto;
+          partner.share.readOnly = auto;
+          partner.investment.required = !auto;
+          partner.share.required = !auto;
+          partner.investmentLabel.textContent = `Invested by ${partner.name}${auto ? ' (auto)' : ''}`;
+          partner.shareLabel.textContent = `${partner.name}'s profit / loss share (%)${auto ? ' (auto)' : ''}`;
+        });
+      }
+
+      // Allocate whole cents by largest remainder, so no partner gets a negative
+      // rounding remainder and all allocations add up to the sale exactly.
+      function apportion(amount, weights, total) {
+        const allocations = weights.map(weight => amount * weight / total);
+        const leftovers = amount - allocations.reduce((sum, value) => sum + value, 0n);
+        const order = weights.map((weight, index) => ({ index, remainder: amount * weight % total }))
+          .sort((a, b) => a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1);
+        for (let i = 0; i < Number(leftovers); i++) allocations[order[i].index] += 1n;
+        return allocations;
+      }
+
+      function addDetail(list, label, value) {
+        const term = document.createElement('dt');
+        term.textContent = label;
+        const description = document.createElement('dd');
+        description.textContent = value;
+        list.append(term, description);
+      }
+
+      function showPartner(partner, investment, agreedShare, costShare, effectiveShare, change) {
+        const heading = document.createElement('div');
+        heading.className = 'person';
+        const name = document.createElement('h3');
+        name.textContent = `Partner ${partner.name}'s net payout`;
+        const payout = document.createElement('span');
+        payout.className = 'payout';
+        payout.textContent = money(investment + change);
+        heading.append(name, payout);
+
+        const details = document.createElement('dl');
+        details.className = 'details';
+        addDetail(details, 'Cost funded', percent(costShare));
+        addDetail(details, 'Original investment', money(investment));
+        addDetail(details, 'Agreed profit / loss share', percent(agreedShare));
+        addDetail(details, 'Effective profit / loss share', effectiveShare === null ? '—' : percent(effectiveShare));
+        addDetail(details, 'Profit / loss allocated', signedMoney(change));
+        partnerResults.append(heading, details);
+      }
+
+      function invalid(message, ...inputs) {
+        error.textContent = message;
+        error.hidden = false;
+        results.hidden = true;
+        inputs.forEach(input => input.setAttribute('aria-invalid', 'true'));
+      }
+
+      function calculate() {
+        error.hidden = true;
+        [costInput, sellingInput, countInput, ...partners.flatMap(partner => [partner.investment, partner.share])]
+          .forEach(input => input.removeAttribute('aria-invalid'));
+
+        if (!isValid(countInput)) {
+          invalid('Enter a whole number of partners from 2 to 5.', countInput);
+          return;
+        }
+        resizePartners(Number(countInput.value));
+        const editable = partners.slice(0, -1);
+        const last = partners[partners.length - 1];
+        const investmentReady = isValid(costInput) && editable.every(partner => isValid(partner.investment));
+        const shareReady = editable.every(partner => isValid(partner.share));
+        let cost, remainingInvestment, remainingShare;
+        if (investmentReady) {
+          cost = hundredths(costInput);
+          remainingInvestment = cost - editable.reduce((sum, partner) => sum + hundredths(partner.investment), 0n);
+          last.investment.value = remainingInvestment >= 0n ? (Number(remainingInvestment) / 100).toFixed(2) : '';
+        } else {
+          last.investment.value = '';
+        }
+        if (shareReady) {
+          remainingShare = 10000n - editable.reduce((sum, partner) => sum + hundredths(partner.share), 0n);
+          last.share.value = remainingShare >= 0n ? (Number(remainingShare) / 100).toFixed(2) : '';
+        } else {
+          last.share.value = '';
+        }
+
+        const entries = [
+          { input: costInput, label: 'cost price' },
+          { input: sellingInput, label: 'selling price' },
+          ...editable.flatMap(partner => [
+            { input: partner.investment, label: `partner ${partner.name}'s investment` },
+            { input: partner.share, label: `partner ${partner.name}'s agreed share` }
+          ])
+        ];
+        const firstInvalid = entries.find(entry => !isValid(entry.input));
+        if (firstInvalid) {
+          invalid(`Enter a valid ${firstInvalid.label} (up to 2 decimal places).`, firstInvalid.input);
+          return;
+        }
+        if (remainingInvestment < 0n) {
+          invalid('The entered investments exceed the cost price. Reduce an earlier partner\'s investment.', ...editable.map(partner => partner.investment));
+          return;
+        }
+        if (remainingShare < 0n) {
+          invalid('The agreed percentages exceed 100%. Reduce an earlier partner\'s share.', ...editable.map(partner => partner.share));
+          return;
+        }
+
+        // Investment amounts are integer cents; agreed shares are hundredths of a percent.
+        const investments = [...editable.map(partner => hundredths(partner.investment)), remainingInvestment];
+        const shares = [...editable.map(partner => hundredths(partner.share)), remainingShare];
+        const weights = investments.map((investment, index) => investment * shares[index]);
+        const totalWeight = weights.reduce((sum, weight) => sum + weight, 0n);
+        const selling = hundredths(sellingInput);
+        const change = selling - cost;
+        if (change !== 0n && totalWeight === 0n) {
+          invalid('Cannot divide profit or loss: at least one partner needs both an investment and a non-zero agreed share.', ...editable.flatMap(partner => [partner.investment, partner.share]));
+          return;
+        }
+
+        const absoluteChange = change < 0n ? -change : change;
+        const allocated = totalWeight === 0n ? partners.map(() => 0n) : apportion(absoluteChange, weights, totalWeight);
+        const costShares = apportion(10000n, investments, cost);
+        const effectiveShares = totalWeight === 0n ? partners.map(() => null) : apportion(10000n, weights, totalWeight);
+        partnerResults.replaceChildren();
+        partners.forEach((partner, index) => showPartner(
+          partner, investments[index], shares[index], costShares[index], effectiveShares[index],
+          change < 0n ? -allocated[index] : allocated[index]
+        ));
+
+        const outcome = change > 0n ? 'profit' : change < 0n ? 'loss' : 'even';
+        document.getElementById('summary').dataset.outcome = outcome;
+        text('outcome-label', outcome === 'even' ? 'Break-even sale' : `Total ${outcome}`);
+        text('outcome-value', money(change < 0n ? -change : change));
+        text('outcome-note', outcome === 'profit'
+          ? 'Profit is weighted by each partner\'s investment and agreed share.'
+          : outcome === 'loss'
+            ? 'Loss is weighted by each partner\'s investment and agreed share.'
+            : 'Each partner gets back exactly what they invested.');
+        results.hidden = false;
+      }
+
+      form.addEventListener('input', calculate);
+      form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
+      calculate();
+    </script>
+  </body>
+</html>
